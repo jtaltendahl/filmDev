@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Film Dev Assistant</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #121212; color: #e0e0e0; padding: 20px; display: flex; justify-content: center; }
+        .card { background: #1e1e1e; padding: 24px; border-radius: 16px; width: 100%; max-width: 400px; border: 1px solid #333; }
+        h2 { margin-top: 0; font-weight: 300; letter-spacing: 1px; color: #fff; }
+        
+        .radio-group { display: flex; gap: 15px; margin: 15px 0; }
+        .radio-option { flex: 1; position: relative; }
+        .radio-option input { display: none; }
+        .radio-option label { 
+            display: block; background: #2c2c2c; padding: 12px; text-align: center; 
+            border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.2s;
+        }
+        .radio-option input:checked + label { border-color: #007aff; background: #333; color: #fff; }
+
+        label.field-label { display: block; margin-top: 20px; font-size: 0.85em; color: #888; text-transform: uppercase; }
+        select, input[type="number"] { 
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; 
+            border: 1px solid #333; background: #2c2c2c; color: white; font-size: 16px; 
+            box-sizing: border-box;
+        }
+        
+        .result-box { margin-top: 25px; background: #181818; padding: 20px; border-radius: 12px; border: 1px solid #333; }
+        .time-row { display: flex; justify-content: space-between; margin: 12px 0; border-bottom: 1px solid #222; padding-bottom: 8px; }
+        .time-row:last-child { border: none; }
+        .time-val { color: #007aff; font-family: monospace; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Process Timer</h2>
+    
+    <label class="field-label">Chemistry</label>
+    <div class="radio-group">
+        <div class="radio-option">
+            <input type="radio" id="bw" name="process" value="bw" checked>
+            <label for="bw">B&W</label>
+        </div>
+        <div class="radio-option">
+            <input type="radio" id="c41" name="process" value="c41">
+            <label for="c41">C-41</label>
+        </div>
+    </div>
+
+    <div id="bw-controls">
+        <label class="field-label">Film Stock</label>
+        <select id="film-stock">
+            <option value="9.75" data-wash="5">Kodak Tri-X 400</option>
+            <option value="12.5" data-wash="10">Kodak T-Max 400</option>
+            <option value="13.0" data-wash="5">Ilford HP5+ 400</option>
+        </select>
+
+        <label class="field-label">Water Temp (°F)</label>
+        <input type="number" id="temp" value="70" step="0.5">
+    </div>
+
+    <div class="result-box">
+        <div class="time-row"><span>Developer</span> <span class="time-val" id="dev-time">--</span></div>
+        <div class="time-row"><span>Stop Bath</span> <span class="time-val">0:30</span></div>
+        <div class="time-row"><span>Fixer</span> <span class="time-val">7:00</span></div>
+        <div class="time-row"><span>Wash</span> <span class="time-val" id="wash-time">--</span></div>
+    </div>
+</div>
+
+<script>
+    const filmSelect = document.getElementById('film-stock');
+    const tempInput = document.getElementById('temp');
+    const devTimeDisplay = document.getElementById('dev-time');
+    const washTimeDisplay = document.getElementById('wash-time');
+    const bwRadio = document.getElementById('bw');
+    const c41Radio = document.getElementById('c41');
+
+    function calculate() {
+        if (c41Radio.checked) {
+            devTimeDisplay.innerText = "3:30";
+            washTimeDisplay.innerText = "10:00";
+            return;
+        }
+
+        // B&W Logic
+        const baseTime68 = parseFloat(filmSelect.value);
+        const currentTemp = parseFloat(tempInput.value);
+        const washMins = filmSelect.options[filmSelect.selectedIndex].getAttribute('data-wash');
+        
+        // Industry standard temp correction curve
+        const adjustedTime = baseTime68 * Math.pow(0.8, (currentTemp - 68) / 4);
+        
+        const mins = Math.floor(adjustedTime);
+        const secs = Math.round((adjustedTime - mins) * 60);
+        
+        devTimeDisplay.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        washTimeDisplay.innerText = `${washMins}:00`;
+    }
+
+    // Event Listeners
+    [filmSelect, tempInput, bwRadio, c41Radio].forEach(el => {
+        el.addEventListener('change', calculate);
+    });
+    tempInput.addEventListener('input', calculate);
+
+    // Run on load
+    calculate();
+</script>
+
+</body>
+</html>

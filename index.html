@@ -1,112 +1,556 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Film Dev Assistant</title>
-    <style>
-        body { font-family: -apple-system, sans-serif; background: #121212; color: #e0e0e0; padding: 20px; display: flex; justify-content: center; }
-        .card { background: #1e1e1e; padding: 24px; border-radius: 16px; width: 100%; max-width: 400px; border: 1px solid #333; }
-        h2 { margin-top: 0; font-weight: 300; letter-spacing: 1px; color: #fff; }
-        
-        .radio-group { display: flex; gap: 15px; margin: 15px 0; }
-        .radio-option { flex: 1; position: relative; }
-        .radio-option input { display: none; }
-        .radio-option label { 
-            display: block; background: #2c2c2c; padding: 12px; text-align: center; 
-            border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.2s;
-        }
-        .radio-option input:checked + label { border-color: #007aff; background: #333; color: #fff; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1322">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Film Dev Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --sky: #0b1322;
+    --sky-deep: #060a13;
+    --dusk: #16223a;
+    --star: #e8ecf4;
+    --haze: #8792aa;
+    --faint: #4a5670;
+    --hair: rgba(232,236,244,0.09);
+    --sodium: #ff9b3d;
+    --sodium-glow: rgba(255,155,61,0.45);
+    --warn: #f2a48f;
+    --edge: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+    --body: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+/* Safelight mode: red on black, same as Film Night Master's night mode */
+body.night {
+    --sky: #000; --sky-deep: #000; --dusk: #1a0303;
+    --star: #ff4133; --haze: #b3261c; --faint: #5e120d;
+    --hair: rgba(255,65,51,0.16);
+    --sodium: #ff4133; --sodium-glow: rgba(255,65,51,0.35); --warn: #ff6b5f;
+}
 
-        label.field-label { display: block; margin-top: 20px; font-size: 0.85em; color: #888; text-transform: uppercase; }
-        select, input[type="number"] { 
-            width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; 
-            border: 1px solid #333; background: #2c2c2c; color: white; font-size: 16px; 
-            box-sizing: border-box;
-        }
-        
-        .result-box { margin-top: 25px; background: #181818; padding: 20px; border-radius: 12px; border: 1px solid #333; }
-        .time-row { display: flex; justify-content: space-between; margin: 12px 0; border-bottom: 1px solid #222; padding-bottom: 8px; }
-        .time-row:last-child { border: none; }
-        .time-val { color: #007aff; font-family: monospace; font-size: 1.2em; }
-    </style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+html { background: var(--sky-deep); }
+body {
+    font-family: var(--body);
+    color: var(--star);
+    background: radial-gradient(130% 70% at 50% 0%, var(--dusk) 0%, var(--sky) 55%, var(--sky-deep) 100%) no-repeat;
+    background-color: var(--sky-deep);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: color .35s;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sodium); outline-offset: 3px; border-radius: 6px; }
+
+.app { max-width: 440px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 22px 48px; }
+
+/* ---------- Top bar ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+.top h1 { margin: 0; padding: 6px 0; font: 500 19px var(--edge); letter-spacing: 0.04em; border-bottom: 1.5px solid var(--sodium); }
+.night-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--hair); background: rgba(255,255,255,0.02);
+    display: grid; place-items: center; cursor: pointer; color: var(--haze);
+}
+.night-btn svg { width: 18px; height: 18px; }
+body.night .night-btn { color: var(--sodium); border-color: var(--faint); }
+
+.lead { font-size: 15px; color: var(--haze); margin: 0 0 10px; }
+
+/* ---------- Chemistry toggle ---------- */
+.scene { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 28px; }
+.scene button {
+    height: 44px; border-radius: 99px; cursor: pointer;
+    background: none; border: 1px solid var(--hair); color: var(--haze);
+    font: 500 18px var(--edge); letter-spacing: 0.05em;
+}
+.scene button.on { background: var(--star); border-color: var(--star); color: var(--sky-deep); }
+body.night .scene button.on { color: #000; }
+
+/* ---------- Film tiles ---------- */
+.films { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 26px; }
+.film {
+    position: relative; text-align: left; cursor: pointer;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--hair); border-radius: 10px;
+    padding: 0 0 10px; overflow: hidden; transition: border-color .2s, background .2s;
+}
+.film .chip { display: block; height: 8px; background: var(--c); opacity: .55; transition: opacity .2s; }
+body.night .film .chip { background: var(--faint); }
+.film .maker { display: block; padding: 9px 10px 0; font-size: 11px; color: var(--faint); }
+.film .name { display: block; padding: 1px 10px 0; font: 600 18px/1.1 var(--edge); color: var(--haze); letter-spacing: 0.02em; }
+.film.on { border-color: var(--star); background: rgba(255,255,255,0.05); }
+.film.on .chip { opacity: 1; }
+.film.on .name { color: var(--star); }
+body.night .film.on { border-color: var(--sodium); }
+body.night .film.on .chip { background: var(--sodium); }
+
+/* ---------- Temperature ---------- */
+.temp-entry { display: flex; align-items: center; gap: 12px; }
+.temp-entry .num { display: flex; align-items: baseline; gap: 4px; flex: 1; border-bottom: 1.5px solid var(--faint); }
+.temp-entry .num:focus-within { border-bottom-color: var(--sodium); }
+.temp-entry input {
+    width: 2.9ch; min-width: 0; flex: none; background: none; border: 0; outline: none; padding: 0 0 2px;
+    font: 500 64px/1 var(--edge); font-variant-numeric: tabular-nums; -moz-appearance: textfield;
+}
+.temp-entry input::-webkit-outer-spin-button, .temp-entry input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.temp-entry .deg { font: 500 24px var(--edge); color: var(--haze); }
+.step {
+    width: 48px; height: 48px; border-radius: 50%; flex: none; cursor: pointer;
+    background: none; border: 1px solid var(--hair); color: var(--haze);
+    font: 500 24px var(--edge); display: grid; place-items: center;
+}
+.step:active { border-color: var(--sodium); color: var(--sodium); }
+.presets { display: flex; gap: 6px; overflow-x: auto; margin: 14px -22px 0; padding: 0 22px 4px; scrollbar-width: none; }
+.presets::-webkit-scrollbar { display: none; }
+.presets button {
+    flex: none; background: none; border: 1px solid var(--hair); border-radius: 8px; cursor: pointer;
+    padding: 7px 12px; font: 500 15px var(--edge); color: var(--haze); letter-spacing: 0.03em;
+}
+.presets button.on { border-color: var(--sodium); color: var(--sodium); }
+.err { color: var(--warn); font-size: 13px; margin: 10px 0 0; display: none; }
+
+/* ---------- Cs41 controls ---------- */
+.kit-note { font-size: 14px; line-height: 1.5; color: var(--haze); margin: 0 0 24px; }
+.kit-note strong { color: var(--star); font-weight: 500; }
+.rolls-entry .num input { width: 2.2ch; }
+.reuse { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13.5px; color: var(--haze); }
+.reuse b { font: 500 17px var(--edge); color: var(--star); letter-spacing: 0.03em; }
+.field-gap { margin-top: 26px; }
+.warn-note { color: var(--warn); font-size: 13.5px; line-height: 1.5; margin: 12px 0 0; }
+.warn-note:empty { display: none; }
+
+/* ---------- Result ---------- */
+.result { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--hair); }
+.say { font-size: 15px; color: var(--haze); margin: 0; }
+.big { font: 500 88px/0.95 var(--edge); margin: 6px 0 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.big.running { color: var(--sodium); }
+.unit { font: 500 17px var(--edge); letter-spacing: 0.06em; color: var(--haze); }
+
+/* Process timeline with a timer on each step */
+.steps { list-style: none; margin: 30px 0 0; padding: 0; position: relative; }
+.steps::before { content: ""; position: absolute; left: 6px; top: 26px; bottom: 26px; width: 1.5px; background: var(--hair); }
+.steps li { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 10px 0 10px 30px; }
+.steps li::before {
+    content: ""; position: absolute; left: 0; top: 50%; width: 13px; height: 13px; margin-top: -6px;
+    border-radius: 50%; border: 1.5px solid var(--haze); background: var(--sky);
+}
+.steps li .nm { font-size: 15px; color: var(--haze); }
+.steps li .nm small { display: block; font-size: 12px; color: var(--faint); margin-top: 1px; }
+.steps li .t { font: 500 24px var(--edge); letter-spacing: 0.03em; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
+.steps li.active::before { background: var(--sodium); border-color: var(--sodium); box-shadow: 0 0 12px -1px var(--sodium-glow); }
+.steps li.active .nm { color: var(--star); }
+.steps li.active .t { color: var(--sodium); }
+.steps li.done::before { background: var(--haze); border-color: var(--haze); }
+.steps li.done .t, .steps li.done .nm { color: var(--faint); }
+
+.ctl { display: flex; gap: 6px; }
+.ctl button {
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer; flex: none;
+    display: grid; place-items: center; background: none;
+    border: 1px solid var(--hair); color: var(--haze);
+}
+.ctl button svg { width: 16px; height: 16px; }
+.ctl .go { border-color: var(--sodium); color: var(--sodium); }
+.steps li.active .ctl .go { background: var(--sodium); color: #1b0e02; box-shadow: 0 0 18px -4px var(--sodium-glow); }
+body.night .steps li.active .ctl .go { color: #000; }
+.ctl .rs[hidden] { display: none; }
+
+.total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.total span { font-size: 14px; color: var(--faint); }
+.total b { font: 500 18px var(--edge); color: var(--haze); letter-spacing: 0.03em; }
+.awake { margin: 14px 0 0; font-size: 12.5px; color: var(--faint); min-height: 1.4em; }
+.awake.on { color: var(--haze); }
+.awake.off { color: var(--warn); }
+.foot { margin-top: 36px; font-size: 12px; color: var(--faint); text-align: center; }
+</style>
 </head>
 <body>
+<div class="app">
 
-<div class="card">
-    <h2>Process Timer</h2>
-    
-    <label class="field-label">Chemistry</label>
-    <div class="radio-group">
-        <div class="radio-option">
-            <input type="radio" id="bw" name="process" value="bw" checked>
-            <label for="bw">B&W</label>
-        </div>
-        <div class="radio-option">
-            <input type="radio" id="c41" name="process" value="c41">
-            <label for="c41">C-41</label>
-        </div>
+    <header class="top">
+        <h1>Film Dev</h1>
+        <button class="night-btn" onclick="toggleNight()" aria-label="Red safelight mode" title="Red safelight mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+    </header>
+
+    <p class="lead">Developing</p>
+    <div class="scene" role="radiogroup" aria-label="Chemistry">
+        <button id="bw" class="on" role="radio" aria-checked="true" onclick="setProcess('bw')">B&amp;W</button>
+        <button id="c41" role="radio" aria-checked="false" onclick="setProcess('c41')">C-41</button>
     </div>
 
     <div id="bw-controls">
-        <label class="field-label">Film Stock</label>
-        <select id="film-stock">
-            <option value="9.75" data-wash="5">Kodak Tri-X 400</option>
-            <option value="12.5" data-wash="10">Kodak T-Max 400</option>
-            <option value="13.0" data-wash="5">Ilford HP5+ 400</option>
-        </select>
+        <div class="films" role="radiogroup" aria-label="Film stock">
+            <button class="film on" role="radio" aria-checked="true" data-base="9.75" data-wash="5" style="--c:#e3c23a" onclick="pickFilm(this)"><i class="chip"></i><span class="maker">Kodak</span><span class="name">Tri-X 400</span></button>
+            <button class="film" role="radio" aria-checked="false" data-base="12.5" data-wash="10" style="--c:#c9b48a" onclick="pickFilm(this)"><i class="chip"></i><span class="maker">Kodak</span><span class="name">T-Max 400</span></button>
+            <button class="film" role="radio" aria-checked="false" data-base="13.0" data-wash="5" style="--c:#9aa3ad" onclick="pickFilm(this)"><i class="chip"></i><span class="maker">Ilford</span><span class="name">HP5 Plus</span></button>
+        </div>
 
-        <label class="field-label">Water Temp (°F)</label>
-        <input type="number" id="temp" value="70" step="0.5">
+        <p class="lead">Chemistry temperature</p>
+        <div class="temp-entry">
+            <button class="step" onclick="nudge(-0.5)" aria-label="Lower by half a degree">−</button>
+            <div class="num">
+                <input type="number" id="temp" value="70" step="0.5" inputmode="decimal" aria-label="Temperature in Fahrenheit">
+                <span class="deg">°F</span>
+            </div>
+            <button class="step" onclick="nudge(0.5)" aria-label="Raise by half a degree">+</button>
+        </div>
+        <div class="presets" id="presets"></div>
+        <p class="err" id="err">Enter a temperature to see the developer time.</p>
     </div>
 
-    <div class="result-box">
-        <div class="time-row"><span>Developer</span> <span class="time-val" id="dev-time">--</span></div>
-        <div class="time-row"><span>Stop Bath</span> <span class="time-val">0:30</span></div>
-        <div class="time-row"><span>Fixer</span> <span class="time-val">7:00</span></div>
-        <div class="time-row"><span>Wash</span> <span class="time-val" id="wash-time">--</span></div>
+    <div id="c41-controls" hidden>
+        <p class="kit-note"><strong>CineStill Cs41.</strong> Developer time goes up 2% for each roll already processed. Blix time stays the same.</p>
+
+        <p class="lead">Rolls already through this developer</p>
+        <div class="temp-entry rolls-entry">
+            <button class="step" onclick="nudgeRolls(-1)" aria-label="One fewer roll">−</button>
+            <div class="num">
+                <input type="number" id="rolls" value="0" min="0" step="1" inputmode="numeric" aria-label="Rolls already processed">
+                <span class="deg">rolls</span>
+            </div>
+            <button class="step" onclick="nudgeRolls(1)" aria-label="One more roll">+</button>
+        </div>
+        <div class="reuse"><span>Added for reuse</span><b id="reuse-add">+0%</b></div>
+        <p class="warn-note" id="rolls-warn"></p>
+
+        <p class="lead field-gap">Developer temperature</p>
+        <div class="presets" id="cs-temps" style="margin-top:0"></div>
     </div>
+
+    <section class="result">
+        <p class="say" id="hero-say">Develop for</p>
+        <div class="big" id="hero-big" aria-live="polite">–</div>
+        <div class="unit">minutes</div>
+
+        <ol class="steps" id="steps"></ol>
+        <div class="total"><span>Total wet time</span><b id="total-time">–</b></div>
+        <p class="awake" id="awake"></p>
+    </section>
+    <p class="foot">The moon button switches to red light, like a darkroom safelight.</p>
 </div>
 
 <script>
-    const filmSelect = document.getElementById('film-stock');
-    const tempInput = document.getElementById('temp');
-    const devTimeDisplay = document.getElementById('dev-time');
-    const washTimeDisplay = document.getElementById('wash-time');
-    const bwRadio = document.getElementById('bw');
-    const c41Radio = document.getElementById('c41');
+let process = 'bw';
+let filmBtn = document.querySelector('.film.on');
+const tempInput = document.getElementById('temp');
+const rollsInput = document.getElementById('rolls');
 
-    function calculate() {
-        if (c41Radio.checked) {
-            devTimeDisplay.innerText = "3:30";
-            washTimeDisplay.innerText = "10:00";
-            return;
-        }
+/* ---------- CineStill Cs41 data ----------
+   Fresh developer, normal development, from CineStill's variable temperature chart.
+   Reuse: increase the recommended time 2% for each roll previously processed (quart / 1000 ml).
+   Blix 8:00 and wash 3:00 don't change with reuse. 1000 ml kit: up to 24 rolls. */
+const CS41_TEMPS = [[102, 210], [95, 345], [90, 510], [85, 780], [80, 1260]];
+const CS41_MAX_ROLLS = 24;
+let csTemp = 102;
 
-        // B&W Logic
-        const baseTime68 = parseFloat(filmSelect.value);
+const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+    done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+function toggleNight() {
+    const on = document.body.classList.toggle('night');
+    document.querySelector('meta[name="theme-color"]').content = on ? "#000000" : "#0b1322";
+    try { localStorage.setItem('fda-night', on ? '1' : '0'); } catch (e) {}
+}
+try { if (localStorage.getItem('fda-night') === '1') toggleNight(); } catch (e) {}
+
+function mmss(totalSec) {
+    const s = Math.max(0, Math.round(totalSec));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, '0');
+}
+
+/* ---------- Inputs ---------- */
+function setProcess(p) {
+    if (process === p) return;
+    process = p;
+    ['bw', 'c41'].forEach(id => {
+        const b = document.getElementById(id);
+        b.classList.toggle('on', id === p);
+        b.setAttribute('aria-checked', id === p);
+    });
+    document.getElementById('bw-controls').hidden = p !== 'bw';
+    document.getElementById('c41-controls').hidden = p !== 'c41';
+    resetAll();
+    calculate();
+}
+
+function pickFilm(btn) {
+    document.querySelectorAll('.film').forEach(f => {
+        f.classList.toggle('on', f === btn);
+        f.setAttribute('aria-checked', f === btn);
+    });
+    filmBtn = btn;
+    calculate();
+}
+
+function nudge(d) {
+    const v = parseFloat(tempInput.value);
+    tempInput.value = (isNaN(v) ? 68 : v) + d;
+    calculate();
+}
+function nudgeRolls(d) {
+    const v = parseInt(rollsInput.value);
+    rollsInput.value = Math.max(0, (isNaN(v) ? 0 : v) + d);
+    calculate();
+}
+
+[65, 68, 70, 72, 75].forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t + "°"; b.dataset.t = t;
+    b.onclick = () => { tempInput.value = t; calculate(); };
+    document.getElementById('presets').appendChild(b);
+});
+CS41_TEMPS.forEach(([t]) => {
+    const b = document.createElement('button');
+    b.textContent = t + "°F" + (t === 102 ? " (recommended)" : ""); b.dataset.t = t;
+    b.onclick = () => { csTemp = t; calculate(); };
+    document.getElementById('cs-temps').appendChild(b);
+});
+
+/* ---------- Steps ---------- */
+let steps = [];   // [{name, note, sec}]
+const timer = { idx: -1, running: false, endAt: 0, left: {}, done: {}, raf: 0, wake: null };
+
+function calculate() {
+    let devSec = null, list;
+
+    if (process === 'c41') {
+        let rolls = parseInt(rollsInput.value);
+        if (isNaN(rolls) || rolls < 0) rolls = 0;
+        const base = CS41_TEMPS.find(([t]) => t === csTemp)[1];
+        devSec = base * (1 + 0.02 * rolls);
+        document.getElementById('reuse-add').innerText =
+            "+" + (2 * rolls) + "%  (+" + Math.round(devSec - base) + "s)";
+        document.getElementById('rolls-warn').innerText = rolls >= CS41_MAX_ROLLS
+            ? "That's at or past the 24-roll capacity of a 1000 ml kit. Expect thin, weak negatives."
+            : "";
+        document.querySelectorAll('#cs-temps button').forEach(b =>
+            b.classList.toggle('on', parseInt(b.dataset.t) === csTemp));
+        list = [
+            { name: "Developer", note: "Cs41 at " + csTemp + "°F", sec: devSec },
+            { name: "Blix", note: "75–105°F", sec: 480 },
+            { name: "Wash", note: "", sec: 180 }
+        ];
+    } else {
+        // B&W logic
+        const baseTime68 = parseFloat(filmBtn.dataset.base);
         const currentTemp = parseFloat(tempInput.value);
-        const washMins = filmSelect.options[filmSelect.selectedIndex].getAttribute('data-wash');
-        
-        // Industry standard temp correction curve
-        const adjustedTime = baseTime68 * Math.pow(0.8, (currentTemp - 68) / 4);
-        
-        const mins = Math.floor(adjustedTime);
-        const secs = Math.round((adjustedTime - mins) * 60);
-        
-        devTimeDisplay.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-        washTimeDisplay.innerText = `${washMins}:00`;
+        const washMins = parseFloat(filmBtn.dataset.wash);
+        document.querySelectorAll('#presets button').forEach(b =>
+            b.classList.toggle('on', parseFloat(b.dataset.t) === currentTemp));
+
+        if (isNaN(currentTemp)) {
+            document.getElementById('err').style.display = 'block';
+        } else {
+            document.getElementById('err').style.display = 'none';
+            // Industry standard temp correction curve
+            devSec = baseTime68 * Math.pow(0.8, (currentTemp - 68) / 4) * 60;
+        }
+        list = [
+            { name: "Developer", note: "", sec: devSec },
+            { name: "Stop bath", note: "", sec: 30 },
+            { name: "Fixer", note: "", sec: 420 },
+            { name: "Wash", note: "", sec: washMins * 60 }
+        ];
     }
 
-    // Event Listeners
-    [filmSelect, tempInput, bwRadio, c41Radio].forEach(el => {
-        el.addEventListener('change', calculate);
+    // Round step lengths to whole seconds so the countdown matches what's shown
+    list.forEach(s => { if (s.sec !== null) s.sec = Math.round(s.sec); });
+
+    // If a step's length changed and its timer isn't running, start that step fresh
+    list.forEach((s, i) => {
+        const old = steps[i];
+        if (old && old.sec !== s.sec && !(timer.running && timer.idx === i)) {
+            delete timer.left[i]; delete timer.done[i];
+        }
     });
-    tempInput.addEventListener('input', calculate);
+    steps = list;
 
-    // Run on load
-    calculate();
+    document.getElementById('total-time').innerText = steps.some(s => s.sec === null)
+        ? "–" : mmss(steps.reduce((a, s) => a + s.sec, 0));
+    renderSteps();
+    renderHero();
+}
+
+function remainingFor(i) {
+    if (timer.running && timer.idx === i) return Math.max(0, (timer.endAt - Date.now()) / 1000);
+    if (timer.done[i]) return 0;
+    if (timer.left[i] !== undefined) return timer.left[i];
+    return steps[i].sec;
+}
+
+function renderSteps() {
+    const ol = document.getElementById('steps');
+    if (ol.children.length !== steps.length) {
+        ol.innerHTML = "";
+        steps.forEach((s, i) => {
+            const li = document.createElement('li');
+            li.innerHTML = '<span class="nm"></span><b class="t"></b>' +
+                '<span class="ctl"><button class="rs" hidden aria-label="Reset">' + ICON.reset + '</button>' +
+                '<button class="go"></button></span>';
+            li.querySelector('.go').onclick = () => toggleStep(i);
+            li.querySelector('.rs').onclick = () => resetStep(i);
+            ol.appendChild(li);
+        });
+    }
+    steps.forEach((s, i) => {
+        const li = ol.children[i];
+        const rem = s.sec === null ? null : remainingFor(i);
+        const running = timer.running && timer.idx === i;
+        const paused = !running && timer.left[i] !== undefined && !timer.done[i];
+        const done = !!timer.done[i];
+        const isNext = !timer.running && !done && timer.left[i] === undefined &&
+            ((timer.idx === -1 && i === 0) || (timer.idx >= 0 && timer.done[timer.idx] && i === timer.idx + 1));
+        li.classList.toggle('active', running || paused || isNext);
+        li.classList.toggle('done', done);
+        li.querySelector('.nm').innerHTML = s.name + (s.note ? '<small>' + s.note + '</small>' : '');
+        li.querySelector('.t').innerText = rem === null ? "–" : mmss(Math.ceil(rem - 0.001));
+        const go = li.querySelector('.go');
+        go.innerHTML = running ? ICON.pause : done ? ICON.done : ICON.play;
+        go.disabled = s.sec === null;
+        go.setAttribute('aria-label', (running ? "Pause " : done ? "Restart " : paused ? "Resume " : "Start ") + s.name);
+        li.querySelector('.rs').hidden = !(paused || done || running);
+    });
+}
+
+function renderHero() {
+    const say = document.getElementById('hero-say'), big = document.getElementById('hero-big');
+    const i = timer.idx;
+    if (i >= 0 && steps[i] && (timer.running || timer.left[i] !== undefined) && !timer.done[i]) {
+        say.innerText = steps[i].name + (timer.running ? ", time left" : ", paused");
+        big.innerText = mmss(Math.ceil(remainingFor(i) - 0.001));
+        big.classList.toggle('running', timer.running);
+    } else if (i >= 0 && timer.done[i] && steps[i + 1]) {
+        say.innerText = steps[i].name + " done. Next: " + steps[i + 1].name.toLowerCase();
+        big.innerText = mmss(steps[i + 1].sec);
+        big.classList.remove('running');
+    } else if (i >= 0 && timer.done[i]) {
+        say.innerText = "All steps done";
+        big.innerText = "0:00";
+        big.classList.remove('running');
+    } else {
+        say.innerText = "Develop for";
+        big.innerText = steps[0].sec === null ? "–" : mmss(steps[0].sec);
+        big.classList.remove('running');
+    }
+}
+
+/* ---------- Timer ---------- */
+function toggleStep(i) {
+    if (steps[i].sec === null) return;
+    if (timer.running && timer.idx === i) { pause(); return; }
+    if (timer.running) pause();                      // only one bath at a time
+    if (timer.done[i]) { delete timer.done[i]; delete timer.left[i]; }
+    const left = timer.left[i] !== undefined ? timer.left[i] : steps[i].sec;
+    timer.idx = i; timer.running = true;
+    timer.endAt = Date.now() + left * 1000;
+    beep(880, 0.08);
+    keepAwake();
+    tick();
+}
+
+function pause() {
+    timer.left[timer.idx] = Math.max(0, (timer.endAt - Date.now()) / 1000);
+    timer.running = false;
+    cancelAnimationFrame(timer.raf);
+    releaseAwake();
+    renderSteps(); renderHero();
+}
+
+function resetStep(i) {
+    if (timer.running && timer.idx === i) { timer.running = false; cancelAnimationFrame(timer.raf); releaseAwake(); }
+    delete timer.left[i]; delete timer.done[i];
+    if (timer.idx === i) timer.idx = -1;
+    renderSteps(); renderHero();
+}
+
+function resetAll() {
+    if (timer.running) { cancelAnimationFrame(timer.raf); releaseAwake(); }
+    timer.running = false; timer.idx = -1; timer.left = {}; timer.done = {};
+    document.getElementById('steps').innerHTML = "";
+}
+
+function tick() {
+    if (!timer.running) return;
+    const left = (timer.endAt - Date.now()) / 1000;
+    if (left <= 0) { finish(); return; }
+    renderSteps(); renderHero();
+    timer.raf = requestAnimationFrame(tick);
+}
+
+function finish() {
+    const i = timer.idx;
+    timer.running = false;
+    timer.done[i] = true; delete timer.left[i];
+    cancelAnimationFrame(timer.raf);
+    releaseAwake();
+    try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 500]); } catch (e) {}
+    beep(660, 0.15); setTimeout(() => beep(660, 0.15), 250); setTimeout(() => beep(990, 0.4), 500);
+    renderSteps(); renderHero();
+}
+
+/* ---------- Keep the screen on while a timer runs ---------- */
+async function keepAwake() {
+    const el = document.getElementById('awake');
+    if (!('wakeLock' in navigator)) {
+        el.className = "awake off";
+        el.innerText = "This browser can't keep the screen on. Set auto-lock to Never while developing.";
+        return;
+    }
+    try {
+        if (!timer.wake) {
+            timer.wake = await navigator.wakeLock.request('screen');
+            timer.wake.addEventListener('release', () => { timer.wake = null; });
+        }
+        el.className = "awake on";
+        el.innerText = "Screen stays on while a timer is running.";
+    } catch (e) {
+        el.className = "awake off";
+        el.innerText = "Couldn't keep the screen on. Set auto-lock to Never while developing.";
+    }
+}
+function releaseAwake() {
+    try { timer.wake && timer.wake.release(); } catch (e) {}
+    timer.wake = null;
+    document.getElementById('awake').innerText = "";
+    document.getElementById('awake').className = "awake";
+}
+// The system drops the wake lock when the page is hidden; take it back on return
+// and catch up a timer that finished while the screen was away.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !timer.running) return;
+    if (Date.now() >= timer.endAt) finish(); else { keepAwake(); tick(); }
+});
+
+let audioCtx = null;
+function beep(freq, dur) {
+    try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = freq; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur + 0.02);
+    } catch (e) {}
+}
+
+tempInput.addEventListener('input', calculate);
+rollsInput.addEventListener('input', calculate);
+calculate();
 </script>
-
 </body>
 </html>
